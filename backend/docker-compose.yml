@@ -1,0 +1,220 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: archmind-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=archmind
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: ./auth-service/Dockerfile
+    container_name: archmind-auth
+    ports:
+      - "8006:8006"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/archmind
+      - JWT_SECRET=${JWT_SECRET:-super-secret-archmind-key-for-local-dev}
+    depends_on:
+      - db
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: archmind-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=${NEO4J_AUTH:-neo4j/archmind-local}
+      - NEO4J_PLUGINS=["apoc"]
+      - NEO4J_server_memory_heap_initial__size=256m
+      - NEO4J_server_memory_heap_max__size=512m
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    networks:
+      - archmind-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: archmind-chromadb
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+      - PERSIST_DIRECTORY=/chroma/chroma
+      - ANONYMIZED_TELEMETRY=FALSE
+    volumes:
+      - chroma_data:/chroma/chroma
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: archmind-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: ./ingestion-service/Dockerfile
+    container_name: archmind-ingestion
+    ports:
+      - "8001:8001"
+    environment:
+      - NEO4J_URI=${NEO4J_URI:-bolt://neo4j:7687}
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-archmind-local}
+      - INGESTION_HOST=${INGESTION_HOST:-0.0.0.0}
+      - INGESTION_PORT=${INGESTION_PORT:-8001}
+    volumes:
+      - /:/host_fs:ro
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+      ollama-init:
+        condition: service_completed_successfully
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  graph-intelligence-service:
+    build:
+      context: .
+      dockerfile: ./graph-intelligence-service/Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-archmind-local}
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  synthesis-service:
+    build:
+      context: .
+      dockerfile: ./synthesis-service/Dockerfile
+    ports:
+      - "8005:8005"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=${NEO4J_USER:-neo4j}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD:-archmind-local}
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - OLLAMA_HOST=ollama
+      - OLLAMA_PORT=11434
+      - GRAPH_INTELLIGENCE_URL=http://graph-intelligence-service:8002
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      chromadb:
+        condition: service_started
+      ollama:
+        condition: service_started
+      ollama-init:
+        condition: service_completed_successfully
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  simulation-service:
+    build: ./simulation-service
+    ports:
+      - "8003:8003"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=${NEO4J_USER}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - SIMULATION_HOST=0.0.0.0
+      - SIMULATION_PORT=8003
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  forecasting-service:
+    build: ./forecasting-service
+    ports:
+      - "8004:8004"
+    environment:
+      - NEO4J_URI=bolt://neo4j:7687
+      - NEO4J_USER=${NEO4J_USER}
+      - NEO4J_PASSWORD=${NEO4J_PASSWORD}
+      - FORECASTING_HOST=0.0.0.0
+      - FORECASTING_PORT=8004
+    volumes:
+      - ${WORKSPACE_PATH}:${WORKSPACE_PATH}:ro  # read-only workspace mount for git access
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    networks:
+      - archmind-network
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama:
+        condition: service_started
+    entrypoint: >
+      sh -c "
+        echo 'Waiting for Ollama to be ready...' &&
+        while ! ollama list >/dev/null 2>&1; do sleep 2; done &&
+        ollama pull llama3:8b &&
+        ollama pull nomic-embed-text &&
+        echo 'All models ready'
+      "
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    networks:
+      - archmind-network
+    restart: "no"
+
+volumes:
+  postgres_data:
+  neo4j_data:
+  neo4j_logs:
+  chroma_data:
+  ollama_data:
+
+networks:
+  archmind-network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1400

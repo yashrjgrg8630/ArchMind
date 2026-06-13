@@ -1,0 +1,103 @@
+{
+  "name": "archmind",
+  "displayName": "ArchMind",
+  "description": "AI Architecture Intelligence Platform — architecture reasoning engine for VS Code",
+  "version": "0.1.10",
+  "publisher": "archmind",
+  "icon": "media/archmind-icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:archmind-sidebar"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "archmind",
+          "title": "ArchMind",
+          "icon": "media/archmind-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "archmind": [
+        {
+          "id": "archmind-sidebar",
+          "name": "ArchMind"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "archmind.analyzeWorkspace",
+        "title": "ArchMind: Analyze Workspace"
+      },
+      {
+        "command": "archmind.openDashboard",
+        "title": "ArchMind: Open Dashboard"
+      },
+      {
+        "command": "archmind.askArchitect",
+        "title": "ArchMind: Ask Architect"
+      },
+      {
+        "command": "archmind.simulateFailure",
+        "title": "ArchMind: Simulate Failure"
+      },
+      {
+        "command": "archmind.showServiceGraph",
+        "title": "ArchMind: Show Service Graph"
+      },
+      {
+        "command": "archmind.resetKnowledgeGraph",
+        "title": "ArchMind: Reset Knowledge Graph"
+      }
+    ],
+    "configuration": {
+      "title": "ArchMind",
+      "properties": {
+        "archmind.backend.ingestionUrl": {
+          "type": "string",
+          "default": "http://localhost:8001",
+          "description": "URL of the ArchMind Ingestion Service"
+        },
+        "archmind.backend.graphUrl": {
+          "type": "string",
+          "default": "http://localhost:8002",
+          "description": "URL of the ArchMind Graph Intelligence Service"
+        },
+        "archmind.docker.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start Docker Compose backend on extension activation"
+        },
+        "archmind.docker.composePath": {
+          "type": "string",
+          "default": "",
+          "description": "Custom path to the backend docker-compose.yml (leave empty for auto-detect)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node esbuild.js --production && cd webview-ui && npm run build",
+    "watch": "node esbuild.js --watch",
+    "compile": "node esbuild.js",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.20.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {}
+}

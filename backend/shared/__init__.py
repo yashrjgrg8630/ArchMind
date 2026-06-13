@@ -1,0 +1,1 @@
+"""ArchMind shared backend package."""

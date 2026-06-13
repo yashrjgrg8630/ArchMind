@@ -1,0 +1,536 @@
+/* ArchMind Dashboard Styles
+ * Uses VS Code CSS variables for theme-aware styling.
+ * Dark mode by default (matches VS Code).
+ */
+
+/* ─── Reset & Base ────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground, #cccccc);
+  background-color: var(--vscode-editor-background, #1e1e1e);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* ─── Dashboard Layout ────────────────────────────── */
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--vscode-sideBar-background, #252526);
+  border-bottom: 1px solid var(--vscode-panel-border, #2d2d2d);
+}
+
+.dashboard-header h1 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vscode-foreground, #cccccc);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-header h1::before {
+  content: '◈';
+  color: #4A9EFF;
+  font-size: 18px;
+}
+
+.header-stats {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--vscode-descriptionForeground, #999);
+}
+
+.header-stats .stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.header-stats .stat-value {
+  font-weight: 600;
+  color: var(--vscode-foreground, #cccccc);
+}
+
+/* ─── Tab Navigation ──────────────────────────────── */
+
+.tab-nav {
+  display: flex;
+  background: var(--vscode-sideBar-background, #252526);
+  border-bottom: 1px solid var(--vscode-panel-border, #2d2d2d);
+  overflow-x: auto;
+}
+
+.tab-nav button {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--vscode-descriptionForeground, #999);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
+  font-family: inherit;
+}
+
+.tab-nav button:hover {
+  color: var(--vscode-foreground, #cccccc);
+}
+
+.tab-nav button.active {
+  color: #4A9EFF;
+  border-bottom-color: #4A9EFF;
+}
+
+.tab-nav button.disabled {
+  color: var(--vscode-disabledForeground, #555);
+  cursor: not-allowed;
+}
+
+/* ─── Tab Content ─────────────────────────────────── */
+
+.tab-content {
+  flex: 1;
+  padding: 16px 20px;
+}
+
+/* ─── Graph Container ─────────────────────────────── */
+
+.graph-container {
+  display: flex;
+  gap: 16px;
+  height: calc(100vh - 140px);
+}
+
+.graph-svg-wrapper {
+  flex: 1;
+  border: 1px solid var(--vscode-panel-border, #2d2d2d);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--vscode-editor-background, #1e1e1e);
+  position: relative;
+}
+
+.graph-svg-wrapper svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Graph Legend */
+.graph-legend {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--vscode-editorHoverWidget-background, #2d2d2d);
+  border: 1px solid var(--vscode-panel-border, #444);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 11px;
+  z-index: 10;
+}
+
+.graph-legend h4 {
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: var(--vscode-foreground, #ccc);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Graph Nodes */
+.graph-node {
+  cursor: grab;
+  transition: opacity 0.2s ease;
+}
+
+.graph-node:active {
+  cursor: grabbing;
+}
+
+.graph-node text {
+  font-size: 10px;
+  fill: var(--vscode-foreground, #cccccc);
+  pointer-events: none;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.graph-node.faded {
+  opacity: 0.2;
+}
+
+.graph-node.selected circle {
+  stroke-width: 3px;
+  stroke: #fff;
+}
+
+/* Graph Edges */
+.graph-edge {
+  transition: opacity 0.2s ease;
+}
+
+.graph-edge.faded {
+  opacity: 0.1;
+}
+
+/* ─── Node Details Panel ──────────────────────────── */
+
+.node-details {
+  width: 280px;
+  background: var(--vscode-sideBar-background, #252526);
+  border: 1px solid var(--vscode-panel-border, #2d2d2d);
+  border-radius: 6px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.node-details h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--vscode-foreground, #ccc);
+}
+
+.node-details .detail-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 12px;
+}
+
+.node-details .detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--vscode-panel-border, #333);
+  font-size: 12px;
+}
+
+.node-details .detail-label {
+  color: var(--vscode-descriptionForeground, #999);
+}
+
+.node-details .detail-value {
+  color: var(--vscode-foreground, #ccc);
+  font-weight: 500;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ─── Tooltip ─────────────────────────────────────── */
+
+.graph-tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--vscode-editorHoverWidget-background, #2d2d2d);
+  border: 1px solid var(--vscode-editorHoverWidget-border, #555);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  z-index: 100;
+  max-width: 250px;
+}
+
+.graph-tooltip .tooltip-type {
+  font-size: 10px;
+  color: #4A9EFF;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.graph-tooltip .tooltip-name {
+  font-weight: 600;
+  color: var(--vscode-foreground, #ccc);
+  margin-bottom: 4px;
+}
+
+.graph-tooltip .tooltip-meta {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground, #999);
+}
+
+/* ─── Dependency Explorer Table ───────────────────── */
+
+.dependency-explorer {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 140px);
+}
+
+.table-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.table-controls input {
+  flex: 1;
+  max-width: 400px;
+  padding: 6px 12px;
+  background: var(--vscode-input-background, #3c3c3c);
+  border: 1px solid var(--vscode-input-border, #555);
+  border-radius: 4px;
+  color: var(--vscode-input-foreground, #ccc);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.table-controls input::placeholder {
+  color: var(--vscode-input-placeholderForeground, #888);
+}
+
+.table-controls input:focus {
+  outline: none;
+  border-color: #4A9EFF;
+}
+
+.dep-table-wrapper {
+  flex: 1;
+  overflow: auto;
+  border: 1px solid var(--vscode-panel-border, #2d2d2d);
+  border-radius: 6px;
+}
+
+.dep-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dep-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.dep-table th {
+  background: var(--vscode-sideBar-background, #252526);
+  padding: 10px 14px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--vscode-foreground, #ccc);
+  border-bottom: 2px solid var(--vscode-panel-border, #444);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.dep-table th:hover {
+  color: #4A9EFF;
+}
+
+.dep-table th .sort-arrow {
+  margin-left: 4px;
+  font-size: 10px;
+}
+
+.dep-table td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--vscode-panel-border, #2d2d2d);
+  color: var(--vscode-foreground, #ccc);
+}
+
+.dep-table tr:hover td {
+  background: var(--vscode-list-hoverBackground, #2a2d2e);
+}
+
+.dep-table tr {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+/* Confidence badge */
+.confidence-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.confidence-high {
+  background: rgba(81, 207, 102, 0.15);
+  color: #51CF66;
+}
+
+.confidence-medium {
+  background: rgba(255, 212, 59, 0.15);
+  color: #FFD43B;
+}
+
+.confidence-low {
+  background: rgba(255, 107, 107, 0.15);
+  color: #FF6B6B;
+}
+
+/* ─── Empty / Loading / Error States ──────────────── */
+
+.state-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 400px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground, #999);
+}
+
+.state-container .state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.state-container h3 {
+  font-size: 16px;
+  color: var(--vscode-foreground, #ccc);
+  margin-bottom: 8px;
+}
+
+.state-container p {
+  font-size: 13px;
+  max-width: 400px;
+}
+
+.state-container button {
+  margin-top: 16px;
+  padding: 8px 20px;
+  background: var(--vscode-button-background, #0e639c);
+  color: var(--vscode-button-foreground, #fff);
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease;
+}
+
+.state-container button:hover {
+  background: var(--vscode-button-hoverBackground, #1177bb);
+}
+
+/* ─── Placeholder Tab ─────────────────────────────── */
+
+.placeholder-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: calc(100vh - 140px);
+  text-align: center;
+}
+
+.placeholder-tab .phase-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: rgba(74, 158, 255, 0.1);
+  color: #4A9EFF;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.placeholder-tab h2 {
+  font-size: 20px;
+  color: var(--vscode-foreground, #ccc);
+  margin-bottom: 8px;
+}
+
+.placeholder-tab p {
+  color: var(--vscode-descriptionForeground, #999);
+  font-size: 14px;
+}
+
+/* ─── Scrollbar Styling ───────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background, #464646);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground, #555);
+}
+
+/* ─── Animations ──────────────────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--vscode-panel-border, #444);
+  border-top-color: #4A9EFF;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease-in;
+}
